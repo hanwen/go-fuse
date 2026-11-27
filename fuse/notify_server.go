@@ -21,6 +21,15 @@ func (s *Server) EntryNotify(parent uint64, name string) syscall.Errno {
 	return s.conn.notify.InvalEntry(parent, name)
 }
 
+// ExpireEntryNotify expires the timeout of a cached directory entry
+// without dropping it from the dcache (FUSE_EXPIRE_ONLY), so active
+// working directories and submounts are not unhashed. Returns ENOSYS
+// if the kernel does not advertise CAP_HAS_EXPIRE_ONLY. You should
+// not hold any FUSE filesystem locks, as that can lead to deadlock.
+func (s *Server) ExpireEntryNotify(parent uint64, name string) syscall.Errno {
+	return s.conn.notify.ExpireEntry(parent, name)
+}
+
 // DeleteNotify notifies the kernel that an entry is removed from a
 // directory.  In many cases, this is equivalent to EntryNotify,
 // except when the directory is in use, eg. as working directory of

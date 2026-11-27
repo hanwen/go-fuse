@@ -786,6 +786,15 @@ func (n *Inode) NotifyEntry(name string) syscall.Errno {
 	return n.bridge.notify.InvalEntry(n.nodeId, name)
 }
 
+// NotifyExpireEntry expires the timeout of a cached (directory, name)
+// entry without unhashing its dentry (FUSE_EXPIRE_ONLY), so active
+// working directories and submounts remain intact and the next access
+// revalidates via LOOKUP. Returns syscall.ENOSYS if the kernel does
+// not support CAP_HAS_EXPIRE_ONLY.
+func (n *Inode) NotifyExpireEntry(name string) syscall.Errno {
+	return n.bridge.notify.ExpireEntry(n.nodeId, name)
+}
+
 // NotifyPrune instructs the kernel to forget the inodes passed as
 // argument. The kernel will issue FORGET requests as far as possible
 // in response.  If the receiver Inode must be forgotten too it must

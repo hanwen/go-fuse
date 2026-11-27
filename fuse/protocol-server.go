@@ -219,6 +219,9 @@ func inProcessNotify(n *Notify) *Notify {
 	if c.InvalEntry == nil {
 		c.InvalEntry = stub.InvalEntry
 	}
+	if c.ExpireEntry == nil {
+		c.ExpireEntry = stub.ExpireEntry
+	}
 	if c.Delete == nil {
 		c.Delete = stub.Delete
 	}

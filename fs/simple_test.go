@@ -209,6 +209,20 @@ func TestFileFdLeak(t *testing.T) {
 }
 
 func TestNotifyEntry(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		notify func(*Inode, string) syscall.Errno
+	}{
+		{"InvalEntry", (*Inode).NotifyEntry},
+		{"ExpireEntry", (*Inode).NotifyExpireEntry},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testNotifyEntry(t, tc.notify)
+		})
+	}
+}
+
+func testNotifyEntry(t *testing.T, notify func(*Inode, string) syscall.Errno) {
 	tc := newTestCase(t, &testOptions{attrCache: true, entryCache: true})
 
 	orig := tc.origDir + "/file"
@@ -231,8 +245,12 @@ func TestNotifyEntry(t *testing.T) {
 		t.Fatalf("got after %#v, want %#v", after, st)
 	}
 
-	if errno := tc.loopback.EmbeddedInode().NotifyEntry("file"); errno != 0 {
-		t.Errorf("notify failed: %v", errno)
+	errno := notify(tc.loopback.EmbeddedInode(), "file")
+	if errno == syscall.ENOSYS {
+		t.Skip("kernel does not support notification")
+	}
+	if errno != 0 {
+		t.Fatalf("notify failed: %v", errno)
 	}
 
 	if err := syscall.Lstat(fn, &after); err != syscall.ENOENT {

@@ -95,12 +95,13 @@ type serverBackingFdCallbacks interface {
 
 func enosysNotify() *fuse.Notify {
 	return &fuse.Notify{
-		InvalInode: func(uint64, int64, int64) syscall.Errno { return fuse.ENOSYS },
-		InvalEntry: func(uint64, string) syscall.Errno { return fuse.ENOSYS },
-		Delete:     func(uint64, uint64, string) syscall.Errno { return fuse.ENOSYS },
-		Prune:      func([]uint64) syscall.Errno { return fuse.ENOSYS },
-		Store:      func(uint64, int64, []byte) syscall.Errno { return fuse.ENOSYS },
-		Retrieve:   func(uint64, int64, []byte) (int, syscall.Errno) { return 0, fuse.ENOSYS },
+		InvalInode:  func(uint64, int64, int64) syscall.Errno { return fuse.ENOSYS },
+		InvalEntry:  func(uint64, string) syscall.Errno { return fuse.ENOSYS },
+		ExpireEntry: func(uint64, string) syscall.Errno { return fuse.ENOSYS },
+		Delete:      func(uint64, uint64, string) syscall.Errno { return fuse.ENOSYS },
+		Prune:       func([]uint64) syscall.Errno { return fuse.ENOSYS },
+		Store:       func(uint64, int64, []byte) syscall.Errno { return fuse.ENOSYS },
+		Retrieve:    func(uint64, int64, []byte) (int, syscall.Errno) { return 0, fuse.ENOSYS },
 	}
 }
 

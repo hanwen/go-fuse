@@ -70,13 +70,14 @@ func newNotify(writev func([][]byte) (int, syscall.Errno), opts *MountOptions) *
 		retrieveTab: make(map[uint64]*retrieveCacheRequest),
 	}
 	return &Notify{
-		InvalInode: n.InodeNotify,
-		InvalEntry: n.EntryNotify,
-		Delete:     n.DeleteNotify,
-		Prune:      n.PruneNotify,
-		Store:      n.InodeNotifyStoreCache,
-		Retrieve:   n.InodeRetrieveCache,
-		notifier:   n,
+		InvalInode:  n.InodeNotify,
+		InvalEntry:  n.EntryNotify,
+		ExpireEntry: n.ExpireEntryNotify,
+		Delete:      n.DeleteNotify,
+		Prune:       n.PruneNotify,
+		Store:       n.InodeNotifyStoreCache,
+		Retrieve:    n.InodeRetrieveCache,
+		notifier:    n,
 	}
 }
 
@@ -380,10 +381,22 @@ func (n *notifier) DeleteNotify(parent uint64, child uint64, name string) syscal
 // within a directory changes. You should not hold any FUSE filesystem
 // locks, as that can lead to deadlock.
 func (n *notifier) EntryNotify(parent uint64, name string) syscall.Errno {
+	return n.entryNotify(parent, name, 0)
+}
+
+// ExpireEntryNotify expires the timeout of a cached directory entry
+// without dropping it from the dcache (FUSE_EXPIRE_ONLY). You should
+// not hold any FUSE filesystem locks, as that can lead to deadlock.
+func (n *notifier) ExpireEntryNotify(parent uint64, name string) syscall.Errno {
+	return n.entryNotify(parent, name, EXPIRE_ONLY)
+}
+
+func (n *notifier) entryNotify(parent uint64, name string, flags uint32) syscall.Errno {
 	req := newNotifyRequest(_OP_NOTIFY_INVAL_ENTRY)
 	entry := (*NotifyInvalEntryOut)(req.outData())
 	entry.Parent = parent
 	entry.NameLen = uint32(len(name))
+	entry.Flags = flags
 
 	// Many versions of FUSE generate stacktraces if the
 	// terminating null byte is missing.

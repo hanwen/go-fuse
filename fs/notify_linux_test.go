@@ -1,0 +1,55 @@
+// Copyright 2026 the Go-FUSE Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package fs
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"syscall"
+	"testing"
+)
+
+// TestNotifyExpireEntryKeepsDentry checks that FUSE_EXPIRE_ONLY leaves
+// the dentry hashed, unlike a plain FUSE_NOTIFY_INVAL_ENTRY.
+func TestNotifyExpireEntryKeepsDentry(t *testing.T) {
+	tc := newTestCase(t, &testOptions{attrCache: true, entryCache: true})
+
+	if err := os.Mkdir(tc.origDir+"/dir", 0755); err != nil {
+		t.Fatalf("Mkdir: %v", err)
+	}
+	f, err := os.Open(tc.mntDir + "/dir")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer f.Close()
+
+	deleted := func() bool {
+		link, err := os.Readlink(fmt.Sprintf("/proc/self/fd/%d", f.Fd()))
+		if err != nil {
+			t.Fatalf("Readlink: %v", err)
+		}
+		return strings.HasSuffix(link, " (deleted)")
+	}
+
+	root := tc.loopback.EmbeddedInode()
+	errno := root.NotifyExpireEntry("dir")
+	if errno == syscall.ENOSYS {
+		t.Skip("kernel does not support CAP_HAS_EXPIRE_ONLY")
+	}
+	if errno != 0 {
+		t.Fatalf("NotifyExpireEntry: %v", errno)
+	}
+	if deleted() {
+		t.Fatal("NotifyExpireEntry unhashed dentry")
+	}
+
+	if errno := root.NotifyEntry("dir"); errno != 0 {
+		t.Fatalf("NotifyEntry: %v", errno)
+	}
+	if !deleted() {
+		t.Fatal("NotifyEntry did not unhash dentry")
+	}
+}
