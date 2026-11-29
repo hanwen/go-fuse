@@ -44,6 +44,14 @@ func (s *Server) PruneNotify(nodes []uint64) syscall.Errno {
 	return s.conn.notify.Prune(nodes)
 }
 
+// IncEpochNotify invalidates all cached directory entries
+// (FUSE_NOTIFY_INC_EPOCH), so the next access to any path does a
+// LOOKUP. Returns ENOSYS if the kernel is older than protocol 7.44
+// (Linux 6.16).
+func (s *Server) IncEpochNotify() syscall.Errno {
+	return s.conn.notify.IncEpoch()
+}
+
 // InodeNotifyStoreCache tells kernel to store data into inode's cache.
 //
 // This call is similar to InodeNotify, but instead of only invalidating a data

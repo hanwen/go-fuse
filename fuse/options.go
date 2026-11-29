@@ -98,6 +98,8 @@ func (in *InitIn) supportsNotify(c notifyCode) bool {
 		return in.SupportsVersion(7, 15)
 	case notifyDelete:
 		return in.SupportsVersion(7, 18)
+	case notifyIncEpoch:
+		return in.SupportsVersion(7, 44)
 	case notifyPrune:
 		return in.SupportsVersion(7, 45)
 	}

@@ -53,3 +53,30 @@ func TestNotifyExpireEntryKeepsDentry(t *testing.T) {
 		t.Fatal("NotifyEntry did not unhash dentry")
 	}
 }
+
+func TestIncEpochNotify(t *testing.T) {
+	tc := newTestCase(t, &testOptions{attrCache: true, entryCache: true})
+
+	tc.writeOrig("file", "hello", 0644)
+	fn := tc.mntDir + "/file"
+	if _, err := os.Lstat(fn); err != nil {
+		t.Fatalf("Lstat: %v", err)
+	}
+	if err := os.Remove(tc.origDir + "/file"); err != nil {
+		t.Fatalf("Remove: %v", err)
+	}
+	if _, err := os.Lstat(fn); err != nil {
+		t.Fatalf("Lstat after backing remove should hit the cache: %v", err)
+	}
+
+	errno := tc.server.IncEpochNotify()
+	if errno == syscall.ENOSYS {
+		t.Skip("kernel does not support FUSE_NOTIFY_INC_EPOCH")
+	}
+	if errno != 0 {
+		t.Fatalf("IncEpochNotify: %v", errno)
+	}
+	if _, err := os.Lstat(fn); !os.IsNotExist(err) {
+		t.Fatalf("Lstat after IncEpochNotify: got %v, want ENOENT", err)
+	}
+}

@@ -100,6 +100,7 @@ func enosysNotify() *fuse.Notify {
 		ExpireEntry: func(uint64, string) syscall.Errno { return fuse.ENOSYS },
 		Delete:      func(uint64, uint64, string) syscall.Errno { return fuse.ENOSYS },
 		Prune:       func([]uint64) syscall.Errno { return fuse.ENOSYS },
+		IncEpoch:    func() syscall.Errno { return fuse.ENOSYS },
 		Store:       func(uint64, int64, []byte) syscall.Errno { return fuse.ENOSYS },
 		Retrieve:    func(uint64, int64, []byte) (int, syscall.Errno) { return 0, fuse.ENOSYS },
 	}

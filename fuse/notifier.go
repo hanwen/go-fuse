@@ -75,6 +75,7 @@ func newNotify(writev func([][]byte) (int, syscall.Errno), opts *MountOptions) *
 		ExpireEntry: n.ExpireEntryNotify,
 		Delete:      n.DeleteNotify,
 		Prune:       n.PruneNotify,
+		IncEpoch:    n.IncEpochNotify,
 		Store:       n.InodeNotifyStoreCache,
 		Retrieve:    n.InodeRetrieveCache,
 		notifier:    n,
@@ -175,6 +176,7 @@ func newNotifyRequest(opcode uint32) *request {
 			_OP_NOTIFY_RETRIEVE_CACHE: notifyRetrieve,
 			_OP_NOTIFY_DELETE:         notifyDelete,
 			_OP_NOTIFY_PRUNE:          notifyPrune,
+			_OP_NOTIFY_INC_EPOCH:      notifyIncEpoch,
 		}[opcode],
 	}
 	r.inHeader().Opcode = opcode
@@ -207,6 +209,10 @@ func (n *notifier) PruneNotify(nodes []uint64) syscall.Errno {
 	req.outPayload = unsafe.Slice((*byte)(unsafe.Pointer(&nodes[0])), 8*len(nodes))
 
 	return n.notifyWrite(req)
+}
+
+func (n *notifier) IncEpochNotify() syscall.Errno {
+	return n.notifyWrite(newNotifyRequest(_OP_NOTIFY_INC_EPOCH))
 }
 
 // InodeNotifyStoreCache tells kernel to store data into inode's cache.

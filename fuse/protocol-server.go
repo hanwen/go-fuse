@@ -228,6 +228,9 @@ func inProcessNotify(n *Notify) *Notify {
 	if c.Prune == nil {
 		c.Prune = stub.Prune
 	}
+	if c.IncEpoch == nil {
+		c.IncEpoch = stub.IncEpoch
+	}
 	if c.Store == nil {
 		c.Store = stub.Store
 	}
