@@ -64,6 +64,8 @@ type testOptions struct {
 	directMountStrict bool // sets MountOptions.DirectMountStrict
 	disableSplice     bool // sets MountOptions.DisableSplice
 	idMappedMount     bool // sets MountOptions.IDMappedMount
+	ioUring           *fuse.IoUringOptions
+	disabledCaps      uint64 // sets MountOptions.DisabledCapabilities
 }
 
 // newTestCase creates the directories `orig` and `mnt` inside a temporary
@@ -116,13 +118,15 @@ func newTestCase(t *testing.T, opts *testOptions) *testCase {
 	tc.rawFS = NewNodeFS(tc.loopback, fsOpts)
 
 	mOpts := &fuse.MountOptions{
-		DirectMount:       opts.directMount,
-		DirectMountStrict: opts.directMountStrict,
-		EnableLocks:       opts.enableLocks,
-		DisableSplice:     opts.disableSplice,
-		IDMappedMount:     opts.idMappedMount,
-		Logger:            fsOpts.Logger,
-		PanicHandler:      testutil.PanicHandler(t, fuse.EIO),
+		DirectMount:          opts.directMount,
+		DirectMountStrict:    opts.directMountStrict,
+		EnableLocks:          opts.enableLocks,
+		DisableSplice:        opts.disableSplice,
+		IDMappedMount:        opts.idMappedMount,
+		IoUring:              opts.ioUring,
+		DisabledCapabilities: opts.disabledCaps,
+		Logger:               fsOpts.Logger,
+		PanicHandler:         testutil.PanicHandler(t, fuse.EIO),
 	}
 	if !opts.suppressDebug {
 		mOpts.Debug = testutil.VerboseTest()
