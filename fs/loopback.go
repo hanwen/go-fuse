@@ -456,7 +456,7 @@ func (n *LoopbackNode) Create(ctx context.Context, name string, flags uint32, mo
 	lf := NewLoopbackFile(fd)
 
 	out.FromStat(&st)
-	return ch, lf, 0, 0
+	return ch, lf, loopbackOpenFlags, 0
 }
 
 func (n *LoopbackNode) rename2(name string, newParent *LoopbackNode, newName string, flags uint32) syscall.Errno {
@@ -599,7 +599,7 @@ func (n *LoopbackNode) Open(ctx context.Context, flags uint32) (fh FileHandle, f
 		}
 	}
 	lf := NewLoopbackFile(fd)
-	return lf, 0, 0
+	return lf, loopbackOpenFlags, 0
 }
 
 var _ = (NodeOpendirHandler)((*LoopbackNode)(nil))

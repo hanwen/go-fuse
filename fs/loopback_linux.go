@@ -19,6 +19,10 @@ import (
 
 const unix_UTIME_OMIT = unix.UTIME_OMIT
 
+// Loopback reads return the backing fd, which io_uring zero-copy
+// reads into the reader's pages directly.
+const loopbackOpenFlags = fuse.FOPEN_IO_URING_ZERO_COPY
+
 const dirOpenFlags = unix.O_PATH | unix.O_DIRECTORY
 
 func aclKillSgid(ctx context.Context) bool {

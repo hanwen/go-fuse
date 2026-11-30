@@ -16,6 +16,8 @@ import (
 
 const unix_UTIME_OMIT = unix.UTIME_OMIT
 
+const loopbackOpenFlags = 0
+
 const dirOpenFlags = unix.O_RDONLY | unix.O_DIRECTORY
 
 func aclKillSgid(ctx context.Context) bool { return false }

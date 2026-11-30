@@ -19,6 +19,8 @@ import (
 
 const unix_UTIME_OMIT = 0x0
 
+const loopbackOpenFlags = 0
+
 const (
 	dirOpenFlags = unix.O_RDONLY | unix.O_DIRECTORY
 	nodeOpenFlag = unix.O_SYMLINK

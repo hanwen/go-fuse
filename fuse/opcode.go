@@ -218,12 +218,24 @@ func doOpen(server *protocolServer, req *request) {
 	if status != OK {
 		return
 	}
+	out.fixFlags()
+}
+
+// fixFlags drops FOPEN_IO_URING_ZERO_COPY from passthrough opens,
+// which the kernel refuses.
+func (o *OpenOut) fixFlags() {
+	if o.OpenFlags&FOPEN_PASSTHROUGH != 0 {
+		o.OpenFlags &^= FOPEN_IO_URING_ZERO_COPY
+	}
 }
 
 func doCreate(server *protocolServer, req *request) {
 	out := (*CreateOut)(req.outData())
 	status := server.fileSystem.Create(req.ctx, (*CreateIn)(req.inData()), req.filename(), out)
 	req.status = status
+	if status == OK {
+		out.OpenOut.fixFlags()
+	}
 }
 
 // doTmpfile answers a request for a file with no name. The kernel sends the name of the anonymous dentry it made
@@ -232,6 +244,9 @@ func doTmpfile(server *protocolServer, req *request) {
 	out := (*CreateOut)(req.outData())
 	status := server.fileSystem.Tmpfile(req.ctx, (*CreateIn)(req.inData()), out)
 	req.status = status
+	if status == OK {
+		out.OpenOut.fixFlags()
+	}
 }
 
 func doReadDir(server *protocolServer, req *request) {
