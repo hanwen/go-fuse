@@ -159,6 +159,51 @@ type ReadResult interface {
 	Done()
 }
 
+// IoUringOptions configures FUSE-over-io_uring. The kernel has a
+// queue for each possible CPU. Each queue has its own io_uring,
+// served by a thread that is pinned to the CPU. See
+// docs/io_uring.md.
+//
+// EXPERIMENTAL: not subject to API stability.
+type IoUringOptions struct {
+	// Entries is the number of requests that each queue can
+	// hold. The default is 8.
+	Entries int
+
+	// PoolBuffers, if positive, makes each queue share this many
+	// payload buffers between its entries, rather than having a
+	// buffer for each entry. It needs CAP_HAS_IO_URING_BUFPOOL.
+	// Each buffer holds MaxWrite bytes.
+	PoolBuffers int
+
+	// RegisterBuffers registers the buffer pool with io_uring, so
+	// the kernel pins it once, rather than for every request. The
+	// pool counts against RLIMIT_MEMLOCK. It implies a buffer
+	// pool, of Entries buffers if PoolBuffers is not set.
+	RegisterBuffers bool
+
+	// ZeroCopy lets the kernel give the server direct access to
+	// the data of READ and WRITE requests on files opened with
+	// FOPEN_IO_URING_ZERO_COPY. A READ whose ReadResult is from a
+	// file descriptor (ReadResultFd) is then copied straight
+	// from that file into the reader's pages. Other READ and
+	// WRITE data takes an extra copy. ZeroCopy needs
+	// CAP_SYS_ADMIN, and implies a buffer pool.
+	ZeroCopy bool
+
+	// NoCPUAffinity disables pinning the thread serving a queue
+	// to its CPU.
+	NoCPUAffinity bool
+
+	// Async runs each request handler in its own goroutine.
+	// By default, the thread that serves a queue runs the
+	// handlers itself, which saves two thread switches for each
+	// request, but then a handler that blocks also blocks the
+	// other requests from its CPU, and a handler that waits for
+	// another request from the same CPU deadlocks.
+	Async bool
+}
+
 type MountOptions struct {
 	AllowOther bool
 
@@ -360,6 +405,14 @@ type MountOptions struct {
 
 	// DisableSplice, if set, disables splicing from files to the FUSE device.
 	DisableSplice bool
+
+	// IoUring, if set, makes the server use FUSE-over-io_uring
+	// (Linux 6.14+) for requests, if the kernel offers it
+	// (CAP_OVER_IO_URING). Otherwise, requests are read from
+	// /dev/fuse.
+	//
+	// EXPERIMENTAL: not subject to API stability.
+	IoUring *IoUringOptions
 
 	// PanicHandler is called if an FS routine panics. The handler
 	// should return a nonzero status. If not set, the default is
