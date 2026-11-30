@@ -84,6 +84,8 @@ type Server struct {
 
 	// for implementing single threaded processing.
 	requestProcessingMu sync.Mutex
+
+	uring uringServer
 }
 
 // KernelSettings returns the Init message from the kernel, so
@@ -194,6 +196,10 @@ func newServerFromDev(fs RawFileSystem, d *Dev, m *Mount, o *MountOptions) (*Ser
 		return &requestAlloc{}
 	}
 	if d.negotiated() {
+		if d.out.Flags64()&CAP_OVER_IO_URING != 0 {
+			d.Close()
+			return nil, errors.New("fuse: cannot take over an io_uring connection")
+		}
 		if err := checkSession(&d.out); err != nil {
 			d.Close()
 			return nil, err
@@ -305,7 +311,7 @@ func (s *Server) DebugData() string {
 	r = s.fuseFD.reqReaders
 	s.fuseFD.reqMu.Unlock()
 
-	return fmt.Sprintf("readers: %d", r)
+	return fmt.Sprintf("readers: %d", r) + s.uringDebugData()
 }
 
 // handleEINTR retries the given function until it doesn't return syscall.EINTR.
@@ -378,6 +384,7 @@ func (s *Server) Start() error {
 		return errServerClosed
 	}
 	s.fuseFD.startReading()
+	s.uringStart()
 	s.state = stateRunning
 	s.notifyStopped.Store(false)
 	s.loops++
@@ -419,6 +426,9 @@ func (s *Server) stop(ctx context.Context) error {
 		err = n.waitRetrieves(ctx)
 	}
 	s.fuseFD.stopReading()
+	if err == nil {
+		err = s.uringStop(ctx)
+	}
 	if err == nil {
 		err = s.waitLoopsZero(ctx)
 	}
@@ -522,6 +532,7 @@ func (s *Server) finish() {
 	s.state = stateClosing
 	s.stateMu.Unlock()
 
+	s.uringClose()
 	s.fuseFD.close()
 	// shutdown in-flight cache retrieves.
 	if n := s.conn.notify.notifier; n != nil {
