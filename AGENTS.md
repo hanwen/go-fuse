@@ -26,8 +26,8 @@ use language or library features newer than that.
 * `benchmark/` — benchmarks; `compare.bash` compares two revisions.
 * `kernel/` — run the tests against a custom Linux kernel in QEMU.
 * `docs/` — release notes (`v2.md`, `v3.md`), the v2 to v3 upgrade
-  skill (`skills/upgrade-go-fuse-v3/`), `macos.md`, `windows.md` and
-  `comparison.md`.
+  skill (`skills/upgrade-go-fuse-v3/`), `macos.md`, `windows.md`,
+  `io_uring.md` and `comparison.md`.
 
 Platform-specific code uses `_linux.go`, `_darwin.go`, `_freebsd.go`,
 `_openbsd.go`, `_unix.go` suffixes; `_bsd.go` files are shared by
