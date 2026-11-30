@@ -63,6 +63,9 @@ kernel/run.bash ~/.cache/go-fuse-kernel/debug-<name> fs -- -test.run=TestNotifyR
 kernel/run.bash ~/.cache/go-fuse-kernel/bench-<name> benchmark -- -test.run='^$' -test.bench=.
 ```
 
+The io_uring tests and benchmarks skip unless the guest boots with
+`GO_FUSE_VM_APPEND=fuse.enable_uring=1`.
+
 Test flags go to the test binaries, so they take the `-test.` prefix.
 
 | Variable | Default | |
